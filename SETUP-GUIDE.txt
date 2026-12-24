@@ -1,0 +1,48 @@
+DS TOURS WEBSITE — PUBLISHING & BACKEND SETUP
+================================================
+
+The website front-end is prepared. Your existing Supabase Project URL and public publishable key are already placed in config.js. The key is intended for browser use. Never put a secret/service_role key in the website.
+
+WHAT IS INCLUDED
+- Responsive dark luxury DS Tours website with your DS logo
+- Tour experiences, services, fleet, contact and WhatsApp links
+- Review form (submissions are pending approval once database setup is completed)
+- Admin page: admin.html, Google sign-in, review moderation and gallery uploads
+- SQL setup file for Supabase
+
+IMPORTANT: The admin/review/gallery functions will NOT work until the SQL below is run and Google OAuth is configured. No email notification is configured yet.
+
+1. SUPABASE DATABASE
+- Open your Supabase project: https://supabase.com/dashboard/project/onahmxftizgjbcxisxnj
+- Open SQL Editor (left sidebar; on a narrow phone screen, expand the sidebar/menu first).
+- Open supabase-setup.sql from this ZIP, copy all its contents, paste into a New query and press Run.
+- This creates the reviews/gallery tables, row-level security rules and public gallery storage bucket.
+
+2. GOOGLE SIGN-IN
+- In Supabase go to Authentication > Sign In / Providers > Google and enable Google.
+- Create a Google OAuth web client in Google Cloud Console.
+- Add the Supabase callback URL shown in the Google provider setup to the Google OAuth Authorized redirect URIs.
+- Add your published GitHub Pages URL and its /admin.html page to Supabase Authentication > URL Configuration > Redirect URLs.
+- Enter the Google Client ID and Client Secret in Supabase's Google provider settings only. Never put the client secret in this ZIP.
+- Sign in on admin.html using ds0tourz@gmail.com.
+
+3. PUBLISH ON GITHUB PAGES
+- Extract this ZIP on your phone/computer.
+- Upload the CONTENTS of the extracted folder to the root of your GitHub repository (index.html, admin.html, style.css, app.js, admin.js, config.js, supabase-setup.sql, SETUP-GUIDE.txt and assets folder).
+- In GitHub repository Settings > Pages, select Deploy from a branch, branch main and folder /(root), then Save.
+- Open the URL GitHub gives you. Admin page: https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/admin.html
+
+4. EMAIL NOTIFICATION
+Review submission emails are not enabled by this package. To notify ds0tourz@gmail.com, configure a server-side Supabase Edge Function/Database Webhook with an email provider such as Resend. Keep the provider secret in Supabase secrets, never in config.js.
+
+5. DAILY USE
+- Open /admin.html and sign in with ds0tourz@gmail.com.
+- Approve/reject pending reviews. Only approved reviews appear publicly.
+- Upload or delete gallery photos from your phone in the admin page.
+
+CONTACT DETAILS
+DS Tours | +94 74 087 8918 | ds0tourz@gmail.com | Rambukkana, Sri Lanka
+
+
+CUSTOMER REVIEWS
+Visitors can submit a review from the Reviews section. New reviews are saved as pending. Sign in at admin.html with the authorized Google account and approve a review to make it appear publicly on the website. The Supabase SQL setup must be completed first.
