@@ -70,12 +70,13 @@ const gallery = document.getElementById("public-gallery");
 
 if (gallery) {
 onSnapshot(collection(db, "gallery"), snapshot => {
-gallery.innerHTML = "";
-
+gallery.querySelectorAll('figure[data-firebase-gallery="true"]').forEach(el => el.remove());
 snapshot.forEach(item => {
 const data = item.data();
-
+if (!data.image) return;
+  
 const figure = document.createElement("figure");
+figure.dataset.firebaseGallery = "true";
 const img = document.createElement("img");
 const caption = document.createElement("figcaption");
 
