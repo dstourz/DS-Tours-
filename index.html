@@ -47,4 +47,46 @@
 <section class="contact" id="contact"><div class="wrap contact-grid"><div><p class="eyebrow">LET'S PLAN YOUR TRIP</p><h2>Ready to explore<br><em>Sri Lanka?</em></h2><p>Tell us what you would love to see. We will help you plan the journey.</p><a class="gold-btn" href="https://wa.me/94740878918?text=Hello%20DS%20Tours%2C%20I%20would%20like%20to%20enquire%20about%20a%20tour." target="_blank" rel="noopener">Chat on WhatsApp ↗</a></div><div class="contact-details"><p><small>CALL / WHATSAPP</small><br><a href="https://wa.me/94740878918">+94 74 087 8918</a></p><p><small>EMAIL</small><br><a href="mailto:ds0tourz@gmail.com">ds0tourz@gmail.com</a></p><p><small>BASED IN</small><br>Rambukkana, Sri Lanka · Islandwide service</p><p><small>FOLLOW US</small><br><a href="https://www.facebook.com/share/1AHcM7oWCa/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook Page ↗</a></p></div></div></section>
 <img src="ds-tours-logo.jpeg" alt="DS Tours">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script><script>document.getElementById('menu').onclick=()=>document.getElementById('navlinks').classList.toggle('open');document.querySelectorAll('#navlinks a').forEach(a=>a.onclick=()=>document.getElementById('navlinks').classList.remove('open'));const slides=[...document.querySelectorAll('.hero-slide')];let slideIndex=0;if(slides.length>1)setInterval(()=>{slides[slideIndex].classList.remove('active');slideIndex=(slideIndex+1)%slides.length;slides[slideIndex].classList.add('active')},5000);</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+getFirestore, collection, onSnapshot
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyCCI7i4f_VpcYT6uCuVHOXGraFHhkvmjTg",
+authDomain: "ds-tours-admin.firebaseapp.com",
+projectId: "ds-tours-admin",
+storageBucket: "ds-tours-admin.firebasestorage.app",
+messagingSenderId: "304618639484",
+appId: "1:304618639484:web:f521aaa26c9579cf7879f9",
+measurementId: "G-HTKNYB6CSZ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const gallery = document.getElementById("public-gallery");
+
+if (gallery) {
+onSnapshot(collection(db, "gallery"), snapshot => {
+gallery.innerHTML = "";
+
+snapshot.forEach(item => {
+const data = item.data();
+
+const figure = document.createElement("figure");
+const img = document.createElement("img");
+const caption = document.createElement("figcaption");
+
+img.src = data.image;
+img.alt = data.title || "DS Tours guest photo";
+caption.textContent = data.title || "Guest Moments";
+
+figure.append(img, caption);
+gallery.appendChild(figure);
+});
+}, error => console.error("Gallery error:", error));
+}
+</script>
 </body></html>
