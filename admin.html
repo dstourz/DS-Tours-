@@ -1,11 +1,265 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DS Tours Admin</title><link rel="stylesheet" href="style.css"></head><body class="admin-page">
-<header class="site-header"><div class="container nav"><a class="brand" href="index.html"><img src="assets/ds-tours-logo.jpeg" alt="DS Tours"></a><a href="index.html">View website</a></div></header>
-<main class="container admin-wrap"><p class="eyebrow dark">PRIVATE AREA</p><h1>DS Tours Admin</h1><p class="muted">Sign in with the authorized Google account to manage reviews and gallery photos.</p>
-<section id="login-panel" class="panel"><button id="google-login" class="button">Continue with Google</button><p id="login-status" class="form-status"></p></section>
-<section id="dashboard" hidden>
-<div class="admin-top"><p id="signed-in" class="muted"></p><button id="logout" class="button outline">Sign out</button></div>
-<div class="admin-columns"><section class="panel"><h2>Pending reviews</h2><div id="pending-reviews">Loading…</div></section>
-<section class="panel"><h2>Published reviews</h2><div id="approved-reviews">Loading…</div></section></div>
-<section class="panel"><h2>Add gallery photos</h2><p class="muted">Choose one or more photos. They will be uploaded and shown on the public website.</p><form id="photo-form"><input type="file" id="photo-files" accept="image/*" multiple required><label>Photo caption (optional)<input id="photo-caption" maxlength="120" placeholder="e.g. Ella, Sri Lanka"></label><button class="button" type="submit">Upload photos</button><p id="photo-status" class="form-status"></p></form><div id="admin-gallery" class="gallery-grid"></div></section>
-</section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="admin.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DS Tours | Admin Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090a0b;color:#f5f3ed;font-family:Arial,sans-serif}
+header{padding:22px 6%;border-bottom:1px solid #34302a;display:flex;justify-content:space-between;align-items:center}
+h1,h2{color:#d6b66e}
+header h2{margin:0;font-size:21px}
+button{background:#c6a15b;color:#111;border:0;padding:11px 17px;cursor:pointer;border-radius:4px;font-weight:bold;margin:4px}
+button.danger{background:#873f36;color:white}
+button.secondary{background:#333;color:white}
+main{max-width:1100px;margin:35px auto;padding:0 18px}
+.panel{background:#141618;border:1px solid #34302a;padding:22px;margin:18px 0;border-radius:8px}
+input,textarea{width:100%;padding:12px;margin:8px 0 15px;background:#090a0b;border:1px solid #555;color:white;border-radius:4px}
+textarea{min-height:85px}
+label{color:#d6b66e;font-size:13px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin:20px 0}
+.tabs button{background:#252729;color:white}
+.tabs button.active{background:#c6a15b;color:#111}
+.item{border-bottom:1px solid #393939;padding:15px 0;display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+.item img{width:85px;height:65px;object-fit:cover;border-radius:4px}
+.item div{flex:1;min-width:180px}
+.hidden{display:none!important}
+.muted{color:#aaa;font-size:13px}
+#status{color:#d6b66e;margin:12px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h2>DS TOURS · ADMIN</h2>
+<button id="logout" class="secondary hidden">Logout</button>
+</header>
+
+<main>
+<div id="login" class="panel">
+<h1>Admin Login</h1>
+<p class="muted">Sign in with your authorized Google account.</p>
+<button id="loginBtn">Continue with Google</button>
+<p id="loginStatus" class="muted"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<h1>Welcome to DS Tours</h1>
+<p class="muted">Manage your website content here.</p>
+<p id="status">Connected</p>
+
+<div class="tabs">
+<button class="active" data-tab="gallery">Gallery</button>
+<button data-tab="tours">Tour Packages</button>
+<button data-tab="reviews">Reviews</button>
+</div>
+
+<section id="gallery" class="panel">
+<h2>Gallery Management</h2>
+<label>Photo title</label>
+<input id="gTitle" placeholder="Guest Airport Pickup">
+<label>Image URL</label>
+<input id="gImage" placeholder="https://...">
+<p class="muted">Upload the image to your GitHub repository first, then paste its full image URL here.</p>
+<button id="addGallery">Add Photo</button>
+<div id="galleryList"></div>
+</section>
+
+<section id="tours" class="panel hidden">
+<h2>Tour Packages</h2>
+<label>Tour title</label>
+<input id="tTitle" placeholder="Cultural Discovery">
+<label>Description</label>
+<textarea id="tDescription" placeholder="Describe the tour..."></textarea>
+<label>Duration</label>
+<input id="tDuration" placeholder="5 Days / Customizable">
+<label>Image URL</label>
+<input id="tImage" placeholder="https://...">
+<button id="addTour">Add Tour</button>
+<div id="tourList"></div>
+</section>
+
+<section id="reviews" class="panel hidden">
+<h2>Customer Reviews</h2>
+<p class="muted">Approve reviews to display them publicly on your website.</p>
+<div id="reviewList"></div>
+</section>
+</div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+getAuth, GoogleAuthProvider, signInWithPopup,
+onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+getFirestore, collection, addDoc, deleteDoc,
+doc, updateDoc, onSnapshot
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyCCI7i4f_VpcYT6uCuVHOXGraFHhkvmjTg",
+authDomain: "ds-tours-admin.firebaseapp.com",
+projectId: "ds-tours-admin",
+storageBucket: "ds-tours-admin.firebasestorage.app",
+messagingSenderId: "304618639484",
+appId: "1:304618639484:web:f521aaa26c9579cf7879f9",
+measurementId: "G-HTKNYB6CSZ"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+const adminEmail = "ds0tourz@gmail.com";
+
+const login = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const logout = document.getElementById("logout");
+const status = document.getElementById("status");
+
+document.getElementById("loginBtn").onclick = async () => {
+try {
+document.getElementById("loginStatus").textContent = "Signing in...";
+await signInWithPopup(auth, provider);
+} catch(e) {
+document.getElementById("loginStatus").textContent = e.message;
+}
+};
+
+logout.onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+if(user && user.email === adminEmail && user.emailVerified) {
+login.classList.add("hidden");
+dashboard.classList.remove("hidden");
+logout.classList.remove("hidden");
+status.textContent = "Signed in as " + user.email;
+loadData();
+} else {
+dashboard.classList.add("hidden");
+logout.classList.add("hidden");
+login.classList.remove("hidden");
+if(user) {
+status.textContent = "Unauthorized account";
+signOut(auth);
+}
+}
+});
+
+document.querySelectorAll(".tabs button").forEach(button => {
+button.onclick = () => {
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(button.dataset.tab).classList.remove("hidden");
+};
+});
+
+document.getElementById("addGallery").onclick = async () => {
+const title = document.getElementById("gTitle").value.trim();
+const image = document.getElementById("gImage").value.trim();
+if(!title || !image) return alert("Enter title and image URL");
+try {
+await addDoc(collection(db,"gallery"),{title,image});
+document.getElementById("gTitle").value="";
+document.getElementById("gImage").value="";
+alert("Photo added!");
+} catch(e){alert(e.message);}
+};
+
+document.getElementById("addTour").onclick = async () => {
+const title = document.getElementById("tTitle").value.trim();
+const description = document.getElementById("tDescription").value.trim();
+const duration = document.getElementById("tDuration").value.trim();
+const image = document.getElementById("tImage").value.trim();
+if(!title || !description) return alert("Enter tour title and description");
+try {
+await addDoc(collection(db,"tours"),{title,description,duration,image});
+["tTitle","tDescription","tDuration","tImage"].forEach(id=>document.getElementById(id).value="");
+alert("Tour added!");
+} catch(e){alert(e.message);}
+};
+
+function safeText(value){
+const el=document.createElement("span");
+el.textContent=value ?? "";
+return el.innerHTML;
+}
+
+function loadData(){
+onSnapshot(collection(db,"gallery"),snapshot=>{
+const list=document.getElementById("galleryList");
+list.innerHTML="";
+snapshot.forEach(item=>{
+const d=item.data();
+const row=document.createElement("div");
+row.className="item";
+const img=document.createElement("img");
+img.src=d.image || "";
+img.alt=d.title || "Gallery photo";
+const info=document.createElement("div");
+info.textContent=d.title || "Untitled photo";
+const del=document.createElement("button");
+del.className="danger";
+del.textContent="Delete";
+del.onclick=async()=>{
+if(confirm("Delete this photo?")) await deleteDoc(doc(db,"gallery",item.id));
+};
+row.append(img,info,del);
+list.append(row);
+});
+});
+
+onSnapshot(collection(db,"tours"),snapshot=>{
+const list=document.getElementById("tourList");
+list.innerHTML="";
+snapshot.forEach(item=>{
+const d=item.data();
+const row=document.createElement("div");
+row.className="item";
+const info=document.createElement("div");
+info.innerHTML="<strong>"+safeText(d.title)+"</strong><p class='muted'>"+safeText(d.duration)+"</p>";
+const del=document.createElement("button");
+del.className="danger";
+del.textContent="Delete";
+del.onclick=async()=>{
+if(confirm("Delete this tour?")) await deleteDoc(doc(db,"tours",item.id));
+};
+row.append(info,del);
+list.append(row);
+});
+});
+
+onSnapshot(collection(db,"reviews"),snapshot=>{
+const list=document.getElementById("reviewList");
+list.innerHTML="";
+snapshot.forEach(item=>{
+const d=item.data();
+const row=document.createElement("div");
+row.className="item";
+const info=document.createElement("div");
+info.innerHTML="<strong>"+safeText(d.name)+" · "+safeText(d.country)+"</strong><p>"+safeText(d.review)+"</p><p class='muted'>Rating: "+safeText(d.rating)+" / 5 · "+(d.approved?"Approved":"Pending")+"</p>";
+row.append(info);
+if(!d.approved){
+const approve=document.createElement("button");
+approve.textContent="Approve";
+approve.onclick=()=>updateDoc(doc(db,"reviews",item.id),{approved:true});
+row.append(approve);
+}
+const del=document.createElement("button");
+del.className="danger";
+del.textContent="Delete";
+del.onclick=async()=>{
+if(confirm("Delete this review?")) await deleteDoc(doc(db,"reviews",item.id));
+};
+row.append(del);
+list.append(row);
+});
+});
+}
+</script>
+</body>
+</html>
