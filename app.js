@@ -1,7 +1,10 @@
 const cfg=window.DS_CONFIG||{};
 const ready=()=>cfg.SUPABASE_URL&&!cfg.SUPABASE_URL.includes("PASTE_")&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_ANON_KEY.includes("PASTE_");
 const sb=ready()?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
-document.getElementById('year').textContent=new Date().getFullYear();
+const yearElement = document.getElementById('year');
+if (yearElement) {
+yearElement.textContent = new Date().getFullYear();
+}
 async function loadPublic(){
  if(!sb)return;
  const {data:reviews}=await sb.from('reviews').select('name,country,tour,rating,review,created_at').eq('status','approved').order('created_at',{ascending:false});
