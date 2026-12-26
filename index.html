@@ -23,6 +23,18 @@
 <article class="vehicle"><img src="coach.jpeg" alt="Luxury tour coach"><div><small>03 / LARGE GROUPS</small><h3>Luxury Tour Coach</h3><p>20–45 passengers · Full cargo · Central AC</p></div></article>
 </div></div></section>
 <section class="section services"><div class="wrap service-grid"><div><p class="eyebrow">WHAT WE DO</p><h2>More than a ride.<br><em>A complete journey.</em></h2></div><ul><li>Day Tours</li><li>Hotel & Airport Transfers</li><li>Customized Tour Packages</li><li>Beach & City Tours</li><li>Nature & Adventure Trips</li><li>Sightseeing & Cultural Tours</li><li>Reliable & Comfortable Transportation</li></ul></div></section>
+<section class="section" id="tour-packages">
+<div class="wrap">
+<div class="section-head">
+<div>
+<p class="eyebrow">EXPLORE SRI LANKA</p>
+<h2>Our Tour <em>Packages.</em></h2>
+</div>
+<p>Discover unforgettable journeys around Sri Lanka with DS Tours.</p>
+</div>
+<div id="public-tours" class="gallery-grid"></div>
+</div>
+</section>
 <section class="section gallery" id="gallery">
 <div class="wrap">
 <div class="section-head">
@@ -90,6 +102,43 @@ gallery.appendChild(figure);
 }, error => console.error("Gallery error:", error));
 }
 </script>
+const toursContainer = document.getElementById("public-tours");
+
+if (toursContainer) {
+onSnapshot(collection(db, "tours"), snapshot => {
+toursContainer.innerHTML = "";
+
+snapshot.forEach(item => {
+const data = item.data();
+
+const figure = document.createElement("figure");
+figure.className = "tour-card";
+
+if (data.image) {
+const img = document.createElement("img");
+img.src = data.image;
+img.alt = data.title || "DS Tours package";
+figure.appendChild(img);
+}
+
+const caption = document.createElement("figcaption");
+const title = document.createElement("h3");
+title.textContent = data.title || "Sri Lanka Tour";
+
+const description = document.createElement("p");
+description.textContent = data.description || "";
+
+const duration = document.createElement("p");
+duration.textContent = data.duration
+? "Duration: " + data.duration
+: "";
+
+caption.append(title, description, duration);
+figure.appendChild(caption);
+toursContainer.appendChild(figure);
+});
+}, error => console.error("Tours error:", error));
+}
 <div style="text-align:center;padding:20px;background:#090a0b;">
 <a href="admin.html" style="color:#c6a15b;text-decoration:none;font-size:13px;letter-spacing:2px;">
 ADMIN LOGIN ↗
