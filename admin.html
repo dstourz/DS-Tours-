@@ -132,19 +132,25 @@ document.getElementById("loginStatus").textContent = e.message;
 logout.onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, user => {
-if(user && user.email === adminEmail && user.emailVerified) {
+const loginStatus = document.getElementById("loginStatus");
+
+if (user && user.email === adminEmail && user.emailVerified) {
 login.classList.add("hidden");
 dashboard.classList.remove("hidden");
 logout.classList.remove("hidden");
+loginStatus.textContent = "";
 status.textContent = "Signed in as " + user.email;
 loadData();
 } else {
 dashboard.classList.add("hidden");
 logout.classList.add("hidden");
 login.classList.remove("hidden");
-if(user) {
-status.textContent = "Unauthorized account";
-signOut(auth);
+
+if (user) {
+loginStatus.textContent =
+"Access Denied! This Google account is not authorized to access the DS Tours Admin Dashboard. Please sign in using the authorized administrator account.";
+
+signOut(auth).catch(error => console.error(error));
 }
 }
 });
